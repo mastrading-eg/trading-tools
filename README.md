@@ -2,6 +2,8 @@
 
 Three small tools for planning a trade and writing it down. No account, no install, no tracking. The calculator is a single HTML file that runs in the browser, offline.
 
+Live page: **https://mastrading-eg.github.io/trading-tools/tools/position-size-calculator.html**
+
 ## 1. Position size calculator
 
 [`tools/position-size-calculator.html`](tools/position-size-calculator.html)
