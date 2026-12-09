@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Position Size Calculator</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 -apple-system, "Segoe UI", Roboto, Arial, sans-serif; background: #0f1115; color: #e6e8eb; }
+  main { max-width: 620px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 1.45rem; margin: 0 0 6px; }
+  .sub { color: #98a1ac; margin: 0 0 26px; font-size: .95rem; }
+  section { background: #171a20; border: 1px solid #232830; border-radius: 12px; padding: 20px; margin-bottom: 18px; }
+  h2 { font-size: .95rem; letter-spacing: .04em; text-transform: uppercase; color: #98a1ac; margin: 0 0 16px; font-weight: 600; }
+  label { display: block; font-size: .82rem; color: #98a1ac; margin-bottom: 6px; }
+  input { width: 100%; padding: 10px 12px; font-size: 1rem; color: #e6e8eb; background: #0f1115; border: 1px solid #2a3038; border-radius: 8px; }
+  input:focus { outline: none; border-color: #3d7eff; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .out { margin-top: 18px; border-top: 1px solid #232830; padding-top: 14px; }
+  .line { display: flex; justify-content: space-between; padding: 6px 0; font-variant-numeric: tabular-nums; }
+  .line span:first-child { color: #98a1ac; }
+  .line strong { font-weight: 600; }
+  .big { font-size: 1.6rem; }
+  .warn { color: #ffb020; font-size: .88rem; margin-top: 10px; min-height: 1.2em; }
+  footer { color: #6f7883; font-size: .8rem; margin-top: 28px; }
+  @media (max-width: 460px) { .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Position Size Calculator</h1>
+  <p class="sub">Risk a fixed part of the account per trade. Everything runs in this page; nothing is sent anywhere.</p>
+
+  <section>
+    <h2>Position</h2>
+    <div class="grid">
+      <div>
+        <label for="account">Account size</label>
+        <input id="account" type="number" min="0" step="any" value="10000">
+      </div>
+      <div>
+        <label for="risk">Risk per trade (%)</label>
+        <input id="risk" type="number" min="0" step="0.1" value="1">
+      </div>
+      <div>
+        <label for="entry">Entry price</label>
+        <input id="entry" type="number" min="0" step="any" value="100">
+      </div>
+      <div>
+        <label for="stop">Stop price</label>
+        <input id="stop" type="number" min="0" step="any" value="95">
+      </div>
+    </div>
+    <div class="out">
+      <div class="line"><span>Risk amount</span><strong id="riskAmt">-</strong></div>
+      <div class="line"><span>Stop distance</span><strong id="stopDist">-</strong></div>
+      <div class="line"><span>Position size</span><strong id="size" class="big">-</strong></div>
+      <div class="line"><span>Position value</span><strong id="value">-</strong></div>
+      <div class="line"><span>Share of account</span><strong id="share">-</strong></div>
+      <div class="warn" id="warn"></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Stop from ATR</h2>
+    <div class="grid">
+      <div>
+        <label for="atrEntry">Entry price</label>
+        <input id="atrEntry" type="number" min="0" step="any" value="100">
+      </div>
+      <div>
+        <label for="atr">ATR(14)</label>
+        <input id="atr" type="number" min="0" step="any" value="2">
+      </div>
+      <div>
+        <label for="mult">ATR multiple</label>
+        <input id="mult" type="number" min="0" step="0.1" value="2">
+      </div>
+    </div>
+    <div class="out">
+      <div class="line"><span>Stop price</span><strong id="atrStop" class="big">-</strong></div>
+      <div class="line"><span>Stop distance</span><strong id="atrStopPct">-</strong></div>
+    </div>
+  </section>
+
+  <footer>Educational tool, not investment advice. Check the contract size and any minimum lot of the market you trade before sending an order.</footer>
+</main>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const money = (v) => v.toLocaleString(undefined, { maximumFractionDigits: 2 });
+  const num = (id) => parseFloat($(id).value);
+
+  function calc() {
+    const account = num("account"), risk = num("risk"), entry = num("entry"), stop = num("stop");
+    const warn = $("warn");
+    if (!(account > 0) || !(risk > 0) || !(entry > 0) || !(stop > 0)) {
+      warn.textContent = "Fill every field with a positive number.";
+      ["riskAmt", "stopDist", "size", "value", "share"].forEach((k) => ($(k).textContent = "-"));
+      return;
+    }
+    if (stop >= entry) {
+      warn.textContent = "The stop has to be below the entry price for a long position.";
+      ["riskAmt", "stopDist", "size", "value", "share"].forEach((k) => ($(k).textContent = "-"));
+      return;
+    }
+    warn.textContent = "";
+    const riskAmt = account * risk / 100;
+    const perShare = entry - stop;
+    const size = Math.floor(riskAmt / perShare);
+    const value = size * entry;
+    $("riskAmt").textContent = money(riskAmt);
+    $("stopDist").textContent = money(perShare) + " (" + (perShare / entry * 100).toFixed(2) + "%)";
+    $("size").textContent = money(size);
+    $("value").textContent = money(value);
+    $("share").textContent = (value / account * 100).toFixed(1) + "% of the account";
+  }
+
+  function calcAtr() {
+    const entry = num("atrEntry"), atr = num("atr"), mult = num("mult");
+    if (!(entry > 0) || !(atr > 0) || !(mult > 0)) {
+      $("atrStop").textContent = "-";
+      $("atrStopPct").textContent = "-";
+      return;
+    }
+    const stop = entry - mult * atr;
+    $("atrStop").textContent = money(stop);
+    $("atrStopPct").textContent = (mult * atr / entry * 100).toFixed(2) + "%";
+  }
+
+  document.querySelectorAll("input").forEach((el) => {
+    el.addEventListener("input", () => { calc(); calcAtr(); });
+  });
+  calc();
+  calcAtr();
+</script>
+</body>
+</html>
